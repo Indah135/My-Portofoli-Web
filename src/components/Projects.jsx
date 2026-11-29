@@ -230,6 +230,9 @@ function normalizeProjectUrl(rawUrl) {
   return `https://${trimmed}`;
 }
 
+const phoneImage = (project) => project.images?.[0] || project.images?.[1] || '';
+const desktopImage = (project) => project.images?.[1] || project.images?.[0] || '';
+
 function ProjectCard({ project, index }) {
   const projectUrl = normalizeProjectUrl(project.link);
   const openProjectUrl = () => {
@@ -250,8 +253,8 @@ function ProjectCard({ project, index }) {
       title={projectUrl ? `Buka website: ${projectUrl}` : undefined}
     >
       <div className="project-thumb" style={{ '--c1': project.c1, '--c2': project.c2 }}>
-        {project.images && project.images[0] ? (
-          <img src={resolveAsset(project.images[0])} alt={project.title} className="project-thumb-img" />
+        {desktopImage(project) ? (
+          <img src={resolveAsset(desktopImage(project))} alt={project.title} className="project-thumb-img" />
         ) : (
           project.emoji
         )}
@@ -404,8 +407,8 @@ export default function Projects() {
                 }
               }}
             >
-              {project.images && project.images[0] ? (
-                <img src={resolveAsset(project.images[0])} alt={project.title} />
+              {phoneImage(project) ? (
+                <img src={resolveAsset(phoneImage(project))} alt={project.title} />
               ) : (
                 <canvas
                   width={BITMAP_W}

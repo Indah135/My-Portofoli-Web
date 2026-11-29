@@ -320,7 +320,5 @@ Dibuat oleh **Indah Amiati** — terbuka untuk kolaborasi, diskusi, dan peluang 
 <div align="center">
 
 **Made with 💙 and lots of vanilla CSS**
-
 © 2026 Indah Amiati
-
 </div>
