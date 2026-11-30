@@ -248,6 +248,20 @@ Buka `http://localhost:8000/password-hash.php`. Halaman ini memakai `password_ha
 4. Sesuaikan kredensial di `api/config.php`
 5. Akses area admin melalui `http://localhost:5173/#admin`
 
+### Sinkronisasi data admin ke Vercel
+
+Admin dan halaman utama lokal memakai data yang sama secara langsung. Untuk membuat
+website di Vercel menampilkan perubahan yang sama setelah di-refresh, host API PHP
+secara terpisah lalu isi environment variable berikut di **Vercel → Project Settings → Environment Variables**:
+
+```text
+VITE_API_URL=https://domain-api-anda.example/api
+```
+
+URL tersebut harus menyediakan `get_data.php`, `projects.php`, `save_profile.php`,
+`save_contact.php`, dan `skills_edu.php`. Gunakan `.env.example` sebagai template;
+file `.env` asli tetap privat dan tidak perlu di-commit.
+
 ### 📜 Perintah Lengkap
 
 | Perintah | Deskripsi |

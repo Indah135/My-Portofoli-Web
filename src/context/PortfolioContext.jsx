@@ -4,7 +4,9 @@ import { PROJECTS as DEFAULT_PROJECTS } from '../data/projects';
 const STORAGE_KEY = 'INDAH_PORTFOLIO_DATA_V1';
 const API_URL_KEY = 'INDAH_PORTFOLIO_API_URL_V1';
 
-export const DEFAULT_API_URL = 'http://localhost/api';
+// Lokal memakai PHP API di localhost. Di Vercel, VITE_API_URL dapat diisi
+// dengan URL API PHP yang di-host terpisah agar data admin juga tampil publik.
+export const DEFAULT_API_URL = import.meta.env.VITE_API_URL || 'http://localhost/api';
 
 const BASE_PATH = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -123,7 +125,9 @@ export function PortfolioProvider({ children }) {
             cvUrl: resolveCvUrl(savedProfile.cvUrl),
           },
           contact: { ...INITIAL_PORTFOLIO_DATA.contact, ...(parsed.contact || {}) },
-          projects: (parsed.projects?.length ? parsed.projects : INITIAL_PORTFOLIO_DATA.projects).map(p => ({
+          // Array kosong adalah hasil edit yang valid dari admin (misalnya semua project dihapus).
+          // Jangan menggantinya lagi dengan data contoh saat halaman dimuat ulang.
+          projects: (Array.isArray(parsed.projects) ? parsed.projects : INITIAL_PORTFOLIO_DATA.projects).map(p => ({
             ...p,
             images: (p.images || []).map(img => resolveAsset(img)),
           })),
@@ -146,6 +150,28 @@ export function PortfolioProvider({ children }) {
       console.error('Failed to save portfolio data to storage:', err);
     }
   }, [data]);
+
+  // Jika admin dan halaman utama dibuka pada tab lokal yang berbeda, perubahan
+  // dari admin langsung diterapkan pada tab halaman utama juga.
+  useEffect(() => {
+    const syncLocalChanges = (event) => {
+      if (event.key !== STORAGE_KEY || !event.newValue) return;
+      try {
+        const updated = JSON.parse(event.newValue);
+        setData((prev) => ({
+          ...prev,
+          ...updated,
+          profile: { ...prev.profile, ...(updated.profile || {}) },
+          contact: { ...prev.contact, ...(updated.contact || {}) },
+        }));
+      } catch {
+        // Ignore invalid data from browser storage.
+      }
+    };
+
+    window.addEventListener('storage', syncLocalChanges);
+    return () => window.removeEventListener('storage', syncLocalChanges);
+  }, []);
 
   // Fetch initial data from PHP MySQL backend if available
   const fetchFromDatabase = useCallback(async (customUrl) => {
@@ -170,7 +196,9 @@ export function PortfolioProvider({ children }) {
           education: json.data.education?.length ? json.data.education : prev.education,
           skills: json.data.skills?.length ? json.data.skills : prev.skills,
           interests: json.data.interests?.length ? json.data.interests : prev.interests,
-          projects: json.data.projects?.length ? json.data.projects : prev.projects,
+          // Database adalah sumber data admin. Hormati juga array kosong agar halaman publik
+          // benar-benar mengikuti hasil tambah, edit, maupun hapus dari dashboard.
+          projects: Array.isArray(json.data.projects) ? json.data.projects : prev.projects,
           contact: { ...prev.contact, ...(json.data.contact || {}) },
         }));
         return true;
@@ -211,11 +239,27 @@ export function PortfolioProvider({ children }) {
     }
   };
 
+  const syncCollection = async (action, payload) => {
+    try {
+      const response = await fetch(`${apiUrl.replace(/\/$/, '')}/skills_edu.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, ...payload }),
+      });
+      if (!response.ok) throw new Error('Database tidak merespons.');
+      return await response.json();
+    } catch (err) {
+      console.warn('API sync failed, saved locally:', err);
+      return { status: 'local' };
+    }
+  };
+
   const updateEducation = async (educationList) => {
     setData((prev) => ({
       ...prev,
       education: educationList,
     }));
+    return syncCollection('sync_education', { education: educationList });
   };
 
   const updateSkills = async (skillsList) => {
@@ -223,6 +267,7 @@ export function PortfolioProvider({ children }) {
       ...prev,
       skills: skillsList,
     }));
+    return syncCollection('sync_skills', { skills: skillsList });
   };
 
   const updateInterests = async (interestsList) => {
@@ -230,6 +275,7 @@ export function PortfolioProvider({ children }) {
       ...prev,
       interests: interestsList,
     }));
+    return syncCollection('sync_interests', { interests: interestsList });
   };
 
   const addProject = async (project) => {
