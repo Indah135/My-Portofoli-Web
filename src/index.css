@@ -3169,7 +3169,7 @@ footer {
   /* About mobile: deskripsi dan visual berada di tengah layar. */
   #about .about-bio {
     margin-inline: auto;
-    text-align: center;
+    text-align: left;
   }
   #about .about-visual {
     right: 0;
