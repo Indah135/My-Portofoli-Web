@@ -2412,6 +2412,11 @@ body.light .gallery-view-all-btn:hover {
 }
 
 .project-card {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  --spot-x: 50%;
+  --spot-y: 50%;
+  position: relative;
   background: var(--surface);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -2422,12 +2427,31 @@ body.light .gallery-view-all-btn:hover {
   flex-direction: column;
   animation: fadeInUp 0.45s both;
   animation-delay: calc(var(--i) * 90ms);
-  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  transform: perspective(900px) rotateX(var(--tilt-y)) rotateY(var(--tilt-x));
+  transform-style: preserve-3d;
+  transition: transform 0.2s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.project-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at var(--spot-x) var(--spot-y), rgba(255, 255, 255, 0.20), transparent 35%);
+  transition: opacity 0.2s ease;
 }
 .project-card:hover {
-  transform: translateY(-5px);
+  transform: perspective(900px) translateY(-5px) rotateX(var(--tilt-y)) rotateY(var(--tilt-x));
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
   border-color: rgba(91, 164, 245, 0.35);
+}
+.project-card:hover::before,
+.project-card:focus-visible::before { opacity: 1; }
+.project-card:focus-visible {
+  outline: 2px solid var(--accent3);
+  outline-offset: 4px;
 }
 
 .project-thumb {

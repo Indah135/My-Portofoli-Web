@@ -235,21 +235,58 @@ const desktopImage = (project) => project.images?.[1] || project.images?.[0] || 
 
 function ProjectCard({ project, index }) {
   const projectUrl = normalizeProjectUrl(project.link);
+  const cardRef = useRef(null);
   const openProjectUrl = () => {
     if (projectUrl) {
       window.open(projectUrl, '_blank', 'noopener,noreferrer');
     }
   };
 
+  const resetTilt = () => {
+    const card = cardRef.current;
+    if (!card) return;
+    card.style.setProperty('--tilt-x', '0deg');
+    card.style.setProperty('--tilt-y', '0deg');
+    card.style.setProperty('--spot-x', '50%');
+    card.style.setProperty('--spot-y', '50%');
+  };
+
+  const handlePointerMove = (event) => {
+    if (
+      event.pointerType === 'touch' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) return;
+    const card = cardRef.current;
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width;
+    const y = (event.clientY - rect.top) / rect.height;
+    card.style.setProperty('--tilt-x', `${(x - 0.5) * 7}deg`);
+    card.style.setProperty('--tilt-y', `${(0.5 - y) * 7}deg`);
+    card.style.setProperty('--spot-x', `${(x * 100).toFixed(1)}%`);
+    card.style.setProperty('--spot-y', `${(y * 100).toFixed(1)}%`);
+  };
+
   return (
     <div
+      ref={cardRef}
       className="project-card"
       data-clickable={projectUrl ? 'true' : undefined}
       style={{ '--i': index, cursor: projectUrl ? 'pointer' : undefined }}
+      role={projectUrl ? 'link' : undefined}
+      tabIndex={projectUrl ? 0 : undefined}
       onClick={(e) => {
         if (e.target.closest('a')) return;
         openProjectUrl();
       }}
+      onKeyDown={(e) => {
+        if (projectUrl && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          openProjectUrl();
+        }
+      }}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={resetTilt}
       title={projectUrl ? `Buka website: ${projectUrl}` : undefined}
     >
       <div className="project-thumb" style={{ '--c1': project.c1, '--c2': project.c2 }}>
