@@ -12,8 +12,35 @@ import Projects from './components/Projects';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
 
-const AdminPortal = lazy(() =>
-  import('./admin/AdminPortal').catch(() => ({
+const LOCAL_ADMIN_MODULE = '/src/admin/AdminPortal.jsx';
+
+function isLocalAdminHost() {
+  if (typeof window === 'undefined') return false;
+  return ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+}
+
+const AdminPortal = lazy(() => {
+  if (!import.meta.env.DEV || !isLocalAdminHost()) {
+    return Promise.resolve({
+      default: ({ onBackToWebsite }) => (
+        <div style={{ minHeight: '100vh', background: '#0b0f19', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center', fontFamily: 'sans-serif' }}>
+          <h2 style={{ fontSize: '1.5rem', marginBottom: 12 }}>Admin Lokal</h2>
+          <p style={{ color: '#9ca3af', maxWidth: 450, marginBottom: 24 }}>
+            Area admin hanya tersedia saat development lokal.
+          </p>
+          <button
+            onClick={onBackToWebsite}
+            style={{ background: '#ec4899', color: '#fff', border: 'none', padding: '10px 20px', borderRadius: 8, cursor: 'pointer', fontWeight: 600 }}
+          >
+            &larr; Kembali ke Website Utama
+          </button>
+        </div>
+      ),
+    });
+  }
+
+  // @vite-ignore prevents Vite from resolving the private local admin at build time.
+  return import(/* @vite-ignore */ `${window.location.origin}${LOCAL_ADMIN_MODULE}`).catch(() => ({
     default: ({ onBackToWebsite }) => (
       <div style={{ minHeight: '100vh', background: '#0b0f19', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center', fontFamily: 'sans-serif' }}>
         <h2 style={{ fontSize: '1.5rem', marginBottom: 12 }}>🔒 Admin Area</h2>
@@ -28,8 +55,8 @@ const AdminPortal = lazy(() =>
         </button>
       </div>
     ),
-  }))
-);
+  }));
+});
 
 
 function PortfolioMain({ isLight, onToggleTheme }) {
@@ -60,7 +87,7 @@ export default function App() {
   const { isLight, toggle } = useTheme();
 
   const checkIsAdmin = () => {
-    if (typeof window === 'undefined') return false;
+    if (!import.meta.env.DEV || !isLocalAdminHost()) return false;
     return (
       window.location.pathname.startsWith('/admin') ||
       window.location.hash === '#admin' ||

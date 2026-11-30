@@ -222,6 +222,12 @@ npm run dev
 
 Website akan tersedia di `http://localhost:5173` dengan hot module replacement aktif.
 
+### Admin lokal
+
+Area admin hanya diaktifkan pada development lokal. Jalankan `npm run dev`, lalu buka
+`http://localhost:5173/#admin`. Pada build production/Vercel, route admin dinonaktifkan
+dan modul `src/admin/` tidak ikut diproses oleh Vite.
+
 ### Generator hash password admin
 
 Jalankan server PHP terpisah dari direktori root project:
