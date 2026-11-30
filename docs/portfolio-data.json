@@ -1,0 +1,117 @@
+{
+  "profile": {
+    "name": "Indah Amiati",
+    "marqueeName": "INDAH AMIATI",
+    "role": "Informatics Student | Frontend Developer",
+    "bio": "Saya adalah mahasiswa Informatika UTDI yang berfokus pada Frontend Development. Saya tertarik membangun antarmuka web yang responsif, fungsional, dan mudah digunakan dengan desain yang sederhana serta berpusat pada pengguna. Saya senang mempelajari teknologi baru, mengembangkan keterampilan, dan berkolaborasi dalam tim untuk menciptakan pengalaman web yang menarik dan bermanfaat.",
+    "photo": "/photo/indah2.png",
+    "aboutVisual": "/photo/properti.png",
+    "cvUrl": "https://docs.google.com/document/d/1q_8eGUC5Bd0PJHUHUurAro4ZflW3Kz7X28egK89feTQ/export?format=pdf",
+    "cvName": "CV_Indah_Amiati.pdf"
+  },
+  "education": [
+    {
+      "id": "edu-1",
+      "school": "Universitas Teknologi Digital Indonesia (UTDI)",
+      "meta": "Informatics | 2024 – Present"
+    },
+    {
+      "id": "edu-2",
+      "school": "SMA Negeri 3 Buru",
+      "meta": "Natural Science | 2021 – 2024"
+    }
+  ],
+  "skills": [
+    "HTML",
+    "CSS",
+    "JavaScript",
+    "MySQL",
+    "MariaDB",
+    "VS Code",
+    "Git & GitHub",
+    "Word",
+    "Excel",
+    "PowerPoint",
+    "Canva"
+  ],
+  "interests": [
+    "Singing",
+    "Exploring Calm Places",
+    "Good Food",
+    "Avocado Juice"
+  ],
+  "projects": [
+    {
+      "id": "proj-1",
+      "emoji": "📊",
+      "c1": "#38bdf8",
+      "c2": "#2563eb",
+      "title": "Real-Time Analytics Dashboard",
+      "desc": "An interactive data visualization platform featuring dynamic metrics, KPI tracking, responsive charts, and automated reporting.",
+      "tags": ["React", "TypeScript", "Tailwind", "D3.js"],
+      "images": ["/photo/project-analytics.jpg"],
+      "link": "https://github.com/Indah135"
+    },
+    {
+      "id": "proj-2",
+      "emoji": "🛒",
+      "c1": "#00f2fe",
+      "c2": "#4facfe",
+      "title": "Modern E-Commerce Platform",
+      "desc": "A full-featured digital storefront with intuitive product cataloging, seamless cart workflows, and secure payment integrations.",
+      "tags": ["Next.js", "Node.js", "PostgreSQL", "Stripe"],
+      "images": ["/photo/project-ecommerce.jpg"],
+      "link": "https://github.com/Indah135"
+    },
+    {
+      "id": "proj-3",
+      "emoji": "💬",
+      "c1": "#4facfe",
+      "c2": "#00f2fe",
+      "title": "Collaborative Team Chat App",
+      "desc": "High-performance real-time messaging application with dedicated channels, instant direct messages, and rich media sharing.",
+      "tags": ["React", "Socket.io", "Express", "Redis"],
+      "images": ["/photo/project-chat.jpg"],
+      "link": "https://github.com/Indah135"
+    },
+    {
+      "id": "proj-4",
+      "emoji": "📱",
+      "c1": "#43e97b",
+      "c2": "#38f9d7",
+      "title": "Smart Task & Habit Tracker",
+      "desc": "Cross-platform mobile productivity app with cloud sync, smart notifications, customizable boards, and habit tracking analytics.",
+      "tags": ["React Native", "Firebase", "Expo", "Redux"],
+      "images": ["/photo/project-tasks.jpg"],
+      "link": "https://github.com/Indah135"
+    },
+    {
+      "id": "proj-5",
+      "emoji": "🏫",
+      "c1": "#38f9d7",
+      "c2": "#4facfe",
+      "title": "Smart Campus Attendance System",
+      "desc": "QR-code driven digital attendance and verification portal with automated student logging, analytics, and admin reporting.",
+      "tags": ["React", "Node.js", "PostgreSQL", "REST API"],
+      "images": ["/photo/project-campus.jpg"],
+      "link": "https://github.com/Indah135"
+    },
+    {
+      "id": "proj-6",
+      "emoji": "🎨",
+      "c1": "#a78bfa",
+      "c2": "#60a5fa",
+      "title": "Creative Agency Portfolio",
+      "desc": "Award-winning interactive brand experience featuring kinetic typography, immersive micro-interactions, and seamless animations.",
+      "tags": ["Next.js", "Framer Motion", "Tailwind CSS"],
+      "images": ["/photo/workspace-mockup.png"],
+      "link": "https://github.com/Indah135"
+    }
+  ],
+  "contact": {
+    "email": "indahamiati85@gmail.com",
+    "phone": "+62 812-3456-7890",
+    "location": "Bandung, Jawa Barat, ID",
+    "locationMapUrl": "https://maps.google.com/?q=Bandung"
+  }
+}

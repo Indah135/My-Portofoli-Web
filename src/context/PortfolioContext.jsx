@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { PROJECTS as DEFAULT_PROJECTS } from '../data/projects';
 
 const STORAGE_KEY = 'INDAH_PORTFOLIO_DATA_V1';
@@ -10,13 +10,25 @@ export const DEFAULT_API_URL = import.meta.env.VITE_API_URL || 'http://localhost
 
 const BASE_PATH = import.meta.env.BASE_URL.replace(/\/$/, '');
 
+const isLocalHost = () =>
+  typeof window !== 'undefined' &&
+  ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+
+const stripBasePath = (path) => {
+  if (!path || typeof path !== 'string') return path;
+  if (BASE_PATH && path.startsWith(`${BASE_PATH}/`)) {
+    return path.slice(BASE_PATH.length);
+  }
+  return path;
+};
+
 export const resolveAsset = (path) => {
   if (!path) return '';
   if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) {
     return path;
   }
   // Hapus prefix ganda jika sudah mengandung BASE_PATH
-  let clean = path.startsWith('/') ? path : `/${path}`;
+  const clean = path.startsWith('/') ? path : `/${path}`;
   if (BASE_PATH && clean.startsWith(`${BASE_PATH}/`)) {
     return clean;
   }
@@ -101,6 +113,43 @@ export const INITIAL_PORTFOLIO_DATA = {
 
 const PortfolioContext = createContext(null);
 
+const normalizePortfolioData = (raw = {}) => {
+  const savedProfile = raw.profile || {};
+  return {
+    ...INITIAL_PORTFOLIO_DATA,
+    ...raw,
+    profile: {
+      ...INITIAL_PORTFOLIO_DATA.profile,
+      ...savedProfile,
+      photo: resolveAsset(savedProfile.photo || '/photo/indah2.png'),
+      aboutVisual: resolveAsset(savedProfile.aboutVisual || '/photo/properti.png'),
+      cvUrl: resolveCvUrl(savedProfile.cvUrl),
+    },
+    contact: { ...INITIAL_PORTFOLIO_DATA.contact, ...(raw.contact || {}) },
+    projects: (Array.isArray(raw.projects) ? raw.projects : INITIAL_PORTFOLIO_DATA.projects).map((p) => ({
+      ...p,
+      images: (p.images || []).map((img) => resolveAsset(img)),
+    })),
+    skills: Array.isArray(raw.skills) ? raw.skills : INITIAL_PORTFOLIO_DATA.skills,
+    interests: Array.isArray(raw.interests) ? raw.interests : INITIAL_PORTFOLIO_DATA.interests,
+    education: Array.isArray(raw.education) ? raw.education : INITIAL_PORTFOLIO_DATA.education,
+  };
+};
+
+const toPortableSnapshot = (raw) => ({
+  ...raw,
+  profile: {
+    ...raw.profile,
+    photo: stripBasePath(raw.profile?.photo || '/photo/indah2.png'),
+    aboutVisual: stripBasePath(raw.profile?.aboutVisual || '/photo/properti.png'),
+    cvUrl: resolveCvUrl(raw.profile?.cvUrl),
+  },
+  projects: (raw.projects || []).map((p) => ({
+    ...p,
+    images: (p.images || []).map((img) => stripBasePath(img)),
+  })),
+});
+
 export function PortfolioProvider({ children }) {
   const [apiUrl, setApiUrlState] = useState(() => {
     return localStorage.getItem(API_URL_KEY) || DEFAULT_API_URL;
@@ -109,32 +158,14 @@ export function PortfolioProvider({ children }) {
   const [dbConnected, setDbConnected] = useState(false);
 
   const [data, setData] = useState(() => {
+    // Pengunjung public selalu membaca portfolio-data.json terbaru, bukan cache localStorage lama.
+    if (!isLocalHost()) {
+      return INITIAL_PORTFOLIO_DATA;
+    }
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved);
-        const savedProfile = parsed.profile || {};
-        return {
-          ...INITIAL_PORTFOLIO_DATA,
-          ...parsed,
-          profile: {
-            ...INITIAL_PORTFOLIO_DATA.profile,
-            ...savedProfile,
-            photo: resolveAsset(savedProfile.photo || '/photo/indah2.png'),
-            aboutVisual: resolveAsset(savedProfile.aboutVisual || '/photo/properti.png'),
-            cvUrl: resolveCvUrl(savedProfile.cvUrl),
-          },
-          contact: { ...INITIAL_PORTFOLIO_DATA.contact, ...(parsed.contact || {}) },
-          // Array kosong adalah hasil edit yang valid dari admin (misalnya semua project dihapus).
-          // Jangan menggantinya lagi dengan data contoh saat halaman dimuat ulang.
-          projects: (Array.isArray(parsed.projects) ? parsed.projects : INITIAL_PORTFOLIO_DATA.projects).map(p => ({
-            ...p,
-            images: (p.images || []).map(img => resolveAsset(img)),
-          })),
-          skills: parsed.skills?.length ? parsed.skills : INITIAL_PORTFOLIO_DATA.skills,
-          interests: parsed.interests?.length ? parsed.interests : INITIAL_PORTFOLIO_DATA.interests,
-          education: parsed.education?.length ? parsed.education : INITIAL_PORTFOLIO_DATA.education,
-        };
+        return normalizePortfolioData(JSON.parse(saved));
       }
     } catch (err) {
       console.warn('Failed to parse portfolio data from storage:', err);
@@ -142,28 +173,68 @@ export function PortfolioProvider({ children }) {
     return INITIAL_PORTFOLIO_DATA;
   });
 
-  // Save changes to localStorage
+  const dataRef = useRef(data);
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch (err) {
-      console.error('Failed to save portfolio data to storage:', err);
-    }
+    dataRef.current = data;
   }, [data]);
 
-  // Jika admin dan halaman utama dibuka pada tab lokal yang berbeda, perubahan
-  // dari admin langsung diterapkan pada tab halaman utama juga.
+  const syncPublicSnapshot = useCallback(async (snapshotData = dataRef.current) => {
+    if (!import.meta.env.DEV || !isLocalHost()) return false;
+    try {
+      const res = await fetch('/__sync-public-data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(toPortableSnapshot(snapshotData)),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  const publishToPublic = useCallback(async () => {
+    if (!import.meta.env.DEV || !isLocalHost()) {
+      return { status: 'error', message: 'Publikasi hanya tersedia di mode development lokal.' };
+    }
+    try {
+      const res = await fetch('/__publish-public', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(toPortableSnapshot(dataRef.current)),
+      });
+      return await res.json();
+    } catch (err) {
+      return { status: 'error', message: err.message || 'Gagal menerbitkan ke link public.' };
+    }
+  }, []);
+
+  const applyAndSyncData = useCallback((updater, { syncPublic = true } = {}) => {
+    setData((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      dataRef.current = next;
+      if (isLocalHost()) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        } catch (err) {
+          console.error('Failed to save portfolio data to storage:', err);
+        }
+        if (syncPublic && import.meta.env.DEV) {
+          syncPublicSnapshot(next);
+        }
+      }
+      return next;
+    });
+  }, [syncPublicSnapshot]);
+
+  // Sinkronkan perubahan jika admin dan halaman utama dibuka di tab lokal berbeda.
   useEffect(() => {
+    if (!isLocalHost()) return;
     const syncLocalChanges = (event) => {
       if (event.key !== STORAGE_KEY || !event.newValue) return;
       try {
-        const updated = JSON.parse(event.newValue);
-        setData((prev) => ({
-          ...prev,
-          ...updated,
-          profile: { ...prev.profile, ...(updated.profile || {}) },
-          contact: { ...prev.contact, ...(updated.contact || {}) },
-        }));
+        const updated = normalizePortfolioData(JSON.parse(event.newValue));
+        dataRef.current = updated;
+        setData(updated);
       } catch {
         // Ignore invalid data from browser storage.
       }
@@ -173,9 +244,35 @@ export function PortfolioProvider({ children }) {
     return () => window.removeEventListener('storage', syncLocalChanges);
   }, []);
 
+  // Muat snapshot publik (public/portfolio-data.json) untuk semua pengunjung & tab baru.
+  const fetchPublicSnapshot = useCallback(async () => {
+    try {
+      const res = await fetch(`${BASE_PATH}/portfolio-data.json?t=${Date.now()}`, {
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      });
+      if (!res.ok) return false;
+      const json = await res.json();
+      if (json && typeof json === 'object' && json.profile) {
+        const normalized = normalizePortfolioData(json);
+        dataRef.current = normalized;
+        setData(normalized);
+        return true;
+      }
+    } catch {
+      // Fallback ke INITIAL_PORTFOLIO_DATA
+    }
+    return false;
+  }, []);
+
   // Fetch initial data from PHP MySQL backend if available
   const fetchFromDatabase = useCallback(async (customUrl) => {
     const base = (customUrl || apiUrl).replace(/\/$/, '');
+    // Di domain public, jangan memanggil http://localhost/api yang tidak dapat dijangkau pengunjung.
+    if (!isLocalHost() && /^https?:\/\/(localhost|127\.0\.0\.1)/i.test(base)) {
+      setDbConnected(false);
+      return false;
+    }
     try {
       const res = await fetch(`${base}/get_data.php`, {
         method: 'GET',
@@ -186,19 +283,24 @@ export function PortfolioProvider({ children }) {
       if (json.status === 'success' && json.data) {
         setDbConnected(true);
         const dbProfile = json.data.profile || {};
-        setData((prev) => ({
+        applyAndSyncData((prev) => ({
           ...prev,
           profile: {
             ...prev.profile,
             ...dbProfile,
+            photo: resolveAsset(dbProfile.photo || prev.profile.photo),
+            aboutVisual: resolveAsset(dbProfile.aboutVisual || prev.profile.aboutVisual),
             cvUrl: resolveCvUrl(dbProfile.cvUrl || prev.profile.cvUrl),
           },
-          education: json.data.education?.length ? json.data.education : prev.education,
-          skills: json.data.skills?.length ? json.data.skills : prev.skills,
-          interests: json.data.interests?.length ? json.data.interests : prev.interests,
-          // Database adalah sumber data admin. Hormati juga array kosong agar halaman publik
-          // benar-benar mengikuti hasil tambah, edit, maupun hapus dari dashboard.
-          projects: Array.isArray(json.data.projects) ? json.data.projects : prev.projects,
+          education: Array.isArray(json.data.education) ? json.data.education : prev.education,
+          skills: Array.isArray(json.data.skills) ? json.data.skills : prev.skills,
+          interests: Array.isArray(json.data.interests) ? json.data.interests : prev.interests,
+          projects: Array.isArray(json.data.projects)
+            ? json.data.projects.map((p) => ({
+                ...p,
+                images: (p.images || []).map((img) => resolveAsset(img)),
+              }))
+            : prev.projects,
           contact: { ...prev.contact, ...(json.data.contact || {}) },
         }));
         return true;
@@ -208,11 +310,23 @@ export function PortfolioProvider({ children }) {
       setDbConnected(false);
       return false;
     }
-  }, [apiUrl]);
+  }, [apiUrl, applyAndSyncData]);
 
   useEffect(() => {
-    fetchFromDatabase();
-  }, [fetchFromDatabase]);
+    const init = async () => {
+      if (!isLocalHost()) {
+        await fetchPublicSnapshot();
+        await fetchFromDatabase();
+        return;
+      }
+      const hasLocalDraft = Boolean(localStorage.getItem(STORAGE_KEY));
+      if (!hasLocalDraft) {
+        await fetchPublicSnapshot();
+      }
+      await fetchFromDatabase();
+    };
+    init();
+  }, [fetchPublicSnapshot, fetchFromDatabase]);
 
   const setApiUrl = (newUrl) => {
     const clean = newUrl.trim();
@@ -222,7 +336,7 @@ export function PortfolioProvider({ children }) {
   };
 
   const updateProfile = async (newProfileFields) => {
-    setData((prev) => ({
+    applyAndSyncData((prev) => ({
       ...prev,
       profile: { ...prev.profile, ...newProfileFields },
     }));
@@ -255,7 +369,7 @@ export function PortfolioProvider({ children }) {
   };
 
   const updateEducation = async (educationList) => {
-    setData((prev) => ({
+    applyAndSyncData((prev) => ({
       ...prev,
       education: educationList,
     }));
@@ -263,7 +377,7 @@ export function PortfolioProvider({ children }) {
   };
 
   const updateSkills = async (skillsList) => {
-    setData((prev) => ({
+    applyAndSyncData((prev) => ({
       ...prev,
       skills: skillsList,
     }));
@@ -271,7 +385,7 @@ export function PortfolioProvider({ children }) {
   };
 
   const updateInterests = async (interestsList) => {
-    setData((prev) => ({
+    applyAndSyncData((prev) => ({
       ...prev,
       interests: interestsList,
     }));
@@ -291,7 +405,7 @@ export function PortfolioProvider({ children }) {
       images: Array.isArray(project.images) ? project.images : project.images ? [project.images] : [],
     };
 
-    setData((prev) => ({
+    applyAndSyncData((prev) => ({
       ...prev,
       projects: [newProject, ...prev.projects],
     }));
@@ -305,7 +419,7 @@ export function PortfolioProvider({ children }) {
       });
       const resData = await res.json();
       if (resData.status === 'success' && resData.id) {
-        setData((prev) => ({
+        applyAndSyncData((prev) => ({
           ...prev,
           projects: prev.projects.map((p) =>
             p.id === tempId ? { ...p, id: resData.id, db_id: resData.db_id } : p
@@ -336,7 +450,7 @@ export function PortfolioProvider({ children }) {
       ...(formattedImages ? { images: formattedImages } : {}),
     };
 
-    setData((prev) => ({
+    applyAndSyncData((prev) => ({
       ...prev,
       projects: prev.projects.map((p) => {
         if (p.id === projectId || p.title === projectId) {
@@ -365,7 +479,7 @@ export function PortfolioProvider({ children }) {
   };
 
   const deleteProject = async (projectId) => {
-    setData((prev) => ({
+    applyAndSyncData((prev) => ({
       ...prev,
       projects: prev.projects.filter((p) => p.id !== projectId && p.title !== projectId),
     }));
@@ -382,12 +496,11 @@ export function PortfolioProvider({ children }) {
     }
   };
 
-  const saveAllProjects = async (projectsList = data.projects) => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...data, projects: projectsList }));
-    } catch {
-      // ignore storage quota errors
-    }
+  const saveAllProjects = async (projectsList = dataRef.current.projects) => {
+    applyAndSyncData((prev) => ({
+      ...prev,
+      projects: projectsList,
+    }));
 
     try {
       const response = await fetch(`${apiUrl.replace(/\/$/, '')}/projects.php`, {
@@ -400,7 +513,13 @@ export function PortfolioProvider({ children }) {
         return { saved: false, localOnly: true, message: result.message || 'Database menolak perubahan.' };
       }
       if (Array.isArray(result.projects)) {
-        setData((prev) => ({ ...prev, projects: result.projects }));
+        applyAndSyncData((prev) => ({
+          ...prev,
+          projects: result.projects.map((p) => ({
+            ...p,
+            images: (p.images || []).map((img) => resolveAsset(img)),
+          })),
+        }));
       }
       return { saved: true, localOnly: false };
     } catch (err) {
@@ -410,7 +529,7 @@ export function PortfolioProvider({ children }) {
   };
 
   const updateContact = async (newContactFields) => {
-    setData((prev) => ({
+    applyAndSyncData((prev) => ({
       ...prev,
       contact: { ...prev.contact, ...newContactFields },
     }));
@@ -428,7 +547,7 @@ export function PortfolioProvider({ children }) {
   };
 
   const resetToDefaults = () => {
-    setData(INITIAL_PORTFOLIO_DATA);
+    applyAndSyncData(INITIAL_PORTFOLIO_DATA);
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -438,16 +557,8 @@ export function PortfolioProvider({ children }) {
 
   const importData = (importedData) => {
     if (!importedData || typeof importedData !== 'object') return false;
-    setData({
-      ...INITIAL_PORTFOLIO_DATA,
-      ...importedData,
-      profile: {
-        ...INITIAL_PORTFOLIO_DATA.profile,
-        ...(importedData.profile || {}),
-        cvUrl: resolveCvUrl(importedData.profile?.cvUrl),
-      },
-      contact: { ...INITIAL_PORTFOLIO_DATA.contact, ...(importedData.contact || {}) },
-    });
+    const normalized = normalizePortfolioData(importedData);
+    applyAndSyncData(normalized);
     return true;
   };
 
@@ -465,6 +576,8 @@ export function PortfolioProvider({ children }) {
         setApiUrl,
         dbConnected,
         fetchFromDatabase,
+        syncPublicSnapshot,
+        publishToPublic,
         updateProfile,
         updateEducation,
         updateSkills,
