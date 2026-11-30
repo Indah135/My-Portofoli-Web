@@ -1651,13 +1651,38 @@ section + section::before {
   50% { transform: scale(1.22); }
 }
 
-/* Floating animation for About visual image */
+/* Floating & interactive motion for About visual image */
 .about-visual {
-  animation: visualFloat 5.5s ease-in-out infinite alternate;
+  perspective: 900px;
+  cursor: pointer;
 }
-@keyframes visualFloat {
-  0% { transform: translateY(0); }
-  100% { transform: translateY(-8px); }
+.about-visual-motion {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg)) scale(1);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.about-visual.is-tilting .about-visual-motion {
+  transform: rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg)) scale(1.04);
+  transition: transform 0.14s ease-out;
+}
+.about-visual img {
+  animation: aboutImgFloat 7.5s ease-in-out infinite;
+  transition: filter 0.4s ease;
+  will-change: transform;
+}
+.about-visual:hover img {
+  filter: drop-shadow(0 28px 52px rgba(56, 189, 248, 0.32));
+}
+body.light .about-visual:hover img {
+  filter: drop-shadow(0 28px 50px rgba(0, 150, 199, 0.28));
+}
+@keyframes aboutImgFloat {
+  0%   { transform: translate3d(0, 0px, 0) rotate(0deg) scale(1); }
+  25%  { transform: translate3d(4px, -10px, 0) rotate(0.9deg) scale(1.012); }
+  50%  { transform: translate3d(0, -16px, 0) rotate(0deg) scale(1.02); }
+  75%  { transform: translate3d(-4px, -8px, 0) rotate(-0.9deg) scale(1.01); }
+  100% { transform: translate3d(0, 0px, 0) rotate(0deg) scale(1); }
 }
 
 /* Hero scroll button interactive cursor & hover */
@@ -2121,6 +2146,11 @@ section + section::before {
   filter: brightness(0.92) blur(3px);
   opacity: 0.5;
   pointer-events: none;
+  animation: aboutReflectionPulse 7.5s ease-in-out infinite;
+}
+@keyframes aboutReflectionPulse {
+  0%, 100% { opacity: 0.5; transform: scaleY(-1) scaleX(1); }
+  50% { opacity: 0.28; transform: scaleY(-0.92) scaleX(0.95); }
 }
 
 .about-cards {

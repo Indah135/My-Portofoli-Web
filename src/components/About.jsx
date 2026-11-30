@@ -33,6 +33,22 @@ export default function About() {
   const { ref, visible } = useScrollReveal();
   const { profile, education, skills, interests } = usePortfolio();
   const [downloading, setDownloading] = useState(false);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, active: false });
+
+  const handleVisualMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    setTilt({
+      rx: Number((-y * 14).toFixed(2)),
+      ry: Number((x * 16).toFixed(2)),
+      active: true,
+    });
+  };
+
+  const handleVisualLeave = () => {
+    setTilt({ rx: 0, ry: 0, active: false });
+  };
 
   const handleDownloadCv = async (e) => {
     e.preventDefault();
@@ -113,16 +129,24 @@ export default function About() {
         </div>
 
         <div
-          className="about-visual protected-photo-wrap"
+          className={`about-visual protected-photo-wrap${tilt.active ? ' is-tilting' : ''}`}
           onContextMenu={(e) => e.preventDefault()}
+          onMouseMove={handleVisualMove}
+          onMouseLeave={handleVisualLeave}
+          style={{
+            '--tilt-rx': `${tilt.rx}deg`,
+            '--tilt-ry': `${tilt.ry}deg`,
+          }}
         >
-          <img
-            src={resolveAsset(profile.aboutVisual || '/photo/properti.png')}
-            alt=""
-            className="protected-photo"
-            draggable="false"
-            onContextMenu={(e) => e.preventDefault()}
-          />
+          <div className="about-visual-motion">
+            <img
+              src={resolveAsset(profile.aboutVisual || '/photo/properti.png')}
+              alt=""
+              className="protected-photo"
+              draggable="false"
+              onContextMenu={(e) => e.preventDefault()}
+            />
+          </div>
           <div
             className="protected-photo-shield"
             onContextMenu={(e) => e.preventDefault()}
