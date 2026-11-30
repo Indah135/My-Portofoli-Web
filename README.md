@@ -136,7 +136,7 @@ API PHP untuk menyimpan & membaca data portofolio dari database.
 | **Backend** | PHP (Native) — REST API |
 | **Database** | MySQL / MariaDB via phpMyAdmin |
 | **Linting** | Oxlint + React plugin |
-| **Runtime Deps** | `react`, `react-dom`, `ogl` |
+| **Runtime Deps** | `react`, `react-dom` |
 
 ---
 
@@ -147,8 +147,7 @@ API PHP untuk menyimpan & membaca data portofolio dari database.
 ```
 Learning-Creat-My-Website-Portofolio/
 ├── public/
-│   ├── dark-bg.jpg              # Background mode gelap
-│   └── photo/                   # 🔒 Foto (tidak di-commit)
+│   └── photo/                   # 🔒 Foto dan gambar proyek
 │       └── indah2.png
 ├── src/
 │   ├── main.jsx                 # Entry point React
@@ -171,13 +170,13 @@ Learning-Creat-My-Website-Portofolio/
 │   │   ├── Contact.jsx          # Form & info kontak
 │   │   ├── Footer.jsx           # Footer
 │   │   └── WordReveal.jsx       # Animasi teks per kata
-│   └── admin/                   # 🔒 Area admin (tidak di-commit)
+│   └── admin/                   # 🔒 Area admin (lokal/private)
 │       ├── AdminPortal.jsx
 │       ├── AdminLogin.jsx
 │       ├── AdminDashboard.jsx
 │       ├── ProtectedRoute.jsx
 │       └── admin.css
-├── api/                         # 🔒 Backend PHP (tidak di-commit)
+├── api/                         # 🔒 Backend PHP (lokal/private)
 │   ├── config.php               # Konfigurasi & koneksi database
 │   ├── login.php                # Autentikasi admin
 │   ├── get_data.php             # Ambil semua data portofolio
@@ -248,7 +247,7 @@ Buka `http://localhost:8000/password-hash.php`. Halaman ini memakai `password_ha
 | Perintah | Deskripsi |
 |---|---|
 | `npm run dev` | Menjalankan dev server (HMR) |
-| `npm run build` | Build produksi ke folder `dist/` |
+| `npm run build` | Build produksi ke folder `docs/` (GitHub Pages) |
 | `npm run preview` | Preview hasil build produksi |
 | `npm run lint` | Jalankan linting dengan Oxlint |
 
@@ -274,7 +273,7 @@ Semua file tersebut sudah terdaftar di `.gitignore` dan **tidak akan ikut ter-cl
 
 ## 📊 Optimasi Performa
 
-- ⚡ **Runtime dependencies minimal** — hanya `react`, `react-dom`, dan `ogl`
+- ⚡ **Runtime dependencies minimal** — hanya `react` dan `react-dom`
 - 🚫 **Tanpa UI/animation library** — semua efek ditulis dengan CSS murni
 - 📦 **Lazy loading** — komponen AdminPortal dimuat hanya saat dibutuhkan
 - 🔁 **IntersectionObserver** — animasi dijalankan hanya saat elemen terlihat

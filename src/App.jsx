@@ -84,11 +84,6 @@ export default function App() {
     };
   }, []);
 
-  const navigateToAdmin = () => {
-    window.location.hash = '#admin';
-    setIsAdminView(true);
-  };
-
   const navigateToWebsite = () => {
     if (window.location.hash === '#admin' || window.location.hash.startsWith('#/admin')) {
       window.history.pushState(null, '', window.location.pathname);
