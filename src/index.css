@@ -2097,7 +2097,7 @@ section + section::before {
   min-width: 0;
   width: min(100%, 380px);
   justify-self: end;
-  right: 5px;
+  right: 24px;
   margin-bottom: 16%;
 }
 .about-visual img {
