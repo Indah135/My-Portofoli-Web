@@ -2095,6 +2095,8 @@ section + section::before {
 .about-visual {
   position: relative;
   min-width: 0;
+  width: min(100%, 330px);
+  justify-self: end;
   margin-bottom: 16%;
 }
 .about-visual img {
@@ -2239,7 +2241,7 @@ section + section::before {
 .gallery-stage {
   position: relative;
   margin-top: var(--sp-6);
-  --card-w: clamp(210px, 30vw, 300px);
+  --card-w: clamp(190px, 24vw, 260px);
   --card-h: calc(var(--card-w) * 16 / 9);
   height: var(--card-h);
   touch-action: pan-y;
@@ -2514,7 +2516,7 @@ body.light .gallery-view-all-btn:hover {
 .contact-section {
   position: relative;
   overflow: hidden;
-  max-width: 1200px !important;
+  max-width: var(--max-w) !important;
   padding-top: var(--sp-16) !important;
   padding-bottom: calc(var(--sp-16) * 1.5) !important;
 }
@@ -2544,7 +2546,7 @@ body.light .gallery-view-all-btn:hover {
   z-index: 1;
   display: grid;
   grid-template-columns: 45fr 55fr;
-  gap: var(--sp-12);
+  gap: var(--sp-8);
   align-items: start;
   margin-top: var(--sp-12);
 }
@@ -2580,7 +2582,7 @@ body.light .gallery-view-all-btn:hover {
 
 /* Heading */
 .contact-heading {
-  font-size: clamp(2.2rem, 4.5vw, 3.6rem);
+  font-size: clamp(2rem, 3.5vw, 2.9rem);
   font-weight: var(--fw-black);
   color: var(--text);
   line-height: 1.08;
@@ -2974,8 +2976,9 @@ footer {
   }
 
   .about-visual {
-    max-width: 440px;
+    max-width: 340px;
     width: 100%;
+    justify-self: center;
     margin: 0 auto 10%;
   }
 
@@ -3179,7 +3182,7 @@ footer {
   }
   .stat-divider { display: none; }
 
-  .gallery-stage { --card-w: clamp(190px, 58vw, 250px); }
+  .gallery-stage { --card-w: clamp(180px, 54vw, 230px); }
   .gallery-arrow { width: 42px; height: 42px; }
 
   .projects-grid {
