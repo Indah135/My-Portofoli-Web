@@ -1,0 +1,19 @@
+# Local-only admin and backend
+src/admin/
+api/
+database/
+tools/
+
+# Secrets and local configuration
+.env
+.env.*
+*.pem
+*.key
+*.cert
+*.crt
+*.p12
+*.pfx
+
+# Private documents
+public/*.pdf
+docs/*.pdf

@@ -1,12 +1,17 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-// https://vite.dev/config/
-export default defineConfig(({ command }) => ({
-  plugins: [react()],
-  // GitHub Pages memakai subpath, sedangkan dev server berjalan dari root.
-  base: command === 'build' ? '/Learning-Creat-My-Website-Portofolio/' : '/',
-  build: {
-    outDir: 'docs',
-  },
-}));
+// GitHub Pages memakai subpath repository, sedangkan Vercel dan dev server
+// menyajikan aplikasi dari root domain. VERCEL disediakan otomatis oleh Vercel.
+export default defineConfig(({ command }) => {
+  const isVercelBuild = Boolean(process.env.VERCEL);
+  const isGitHubPagesBuild = command === 'build' && !isVercelBuild;
+
+  return {
+    plugins: [react()],
+    base: isGitHubPagesBuild ? '/Learning-Creat-My-Website-Portofolio/' : '/',
+    build: {
+      outDir: 'docs',
+    },
+  };
+});
